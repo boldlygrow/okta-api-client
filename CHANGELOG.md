@@ -4,6 +4,16 @@ All notable changes to `boldlygrow/okta-api-client` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.0] - 2026-12-19
+
+### Changed
+
+- **`boldlygrow/audit-log` 4.0 is supported**
+    - The constraint is `^3.0 || ^4.0` instead of `^3.0`. See the [audit-log 4.0.0 release notes](https://github.com/boldlygrow/audit-log/blob/main/CHANGELOG.md#400---2026-12-19).
+    - On audit-log 4.0, a log entry that this client creates inside a database transaction is written when the transaction commits, and dropped if it rolls back. That includes the `okta.api.{method}.success` entry for a request that Okta already applied, and the entries for a request that Okta refused.
+    - **Why:** audit-log 4.0.0 turns its `log.after_commit` option on by default. Its API, database schema, and supported Laravel versions are unchanged, so this client works with it as it is.
+    - **How:** To move to audit-log 4.0, change your `boldlygrow/audit-log` constraint to `^4.0` if your `composer.json` requires it, and run `composer update boldlygrow/audit-log`. Call this client outside your database transactions, or set audit-log's `log.after_commit` to `false`, so that a rollback doesn't drop the entry for a change that Okta made.
+
 ## [6.2.1] - 2026-12-19
 
 ### Security
@@ -517,6 +527,7 @@ This is the first release of the Okta SDK that is maintained by GitLab IT Engine
     - This affects only developers who tested a pre-release from a branch (ex. `dev-main`) and published the configuration file. They see errors that the `config('glamstack-okta.log_channels')` array does not exist.
     - **How:** Back up the configuration file, publish it again by following the README, and copy any customized keys and values to the new array schema. No `.env` changes are needed unless you customized the variable names.
 
+[6.3.0]: https://github.com/boldlygrow/okta-api-client/compare/6.2.1...6.3.0
 [6.2.1]: https://github.com/boldlygrow/okta-api-client/compare/6.2.0...6.2.1
 [6.2.0]: https://github.com/boldlygrow/okta-api-client/compare/6.1.0...6.2.0
 [6.1.0]: https://github.com/boldlygrow/okta-api-client/compare/6.0.0...6.1.0
