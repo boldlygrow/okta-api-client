@@ -4,6 +4,15 @@ All notable changes to `boldlygrow/okta-api-client` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.1] - 2026-12-19
+
+### Security
+
+- **Logged stack traces no longer include the arguments of each call**
+    - The `errors.trace` of an `okta.api.{method}.error.http.exception` log event keeps each frame's `file`, `line`, `class`, `function`, and `type`, so it still shows where the request failed, and leaves out the frame's `args`.
+    - **Why:** PHP keeps the arguments of each call in a stack trace unless `zend.exception_ignore_args` is on. Its built-in default is off, and only `php.ini-production` turns it on. The client's methods take the connection array, so a logged trace could include its API token or private key.
+    - **How:** If your logs from earlier versions contain `okta.api.*.error.http.exception` events, check their traces, and rotate any API token or private key that appears in them.
+
 ## [6.2.0] - 2026-11-09
 
 ### Overview
@@ -508,6 +517,7 @@ This is the first release of the Okta SDK that is maintained by GitLab IT Engine
     - This affects only developers who tested a pre-release from a branch (ex. `dev-main`) and published the configuration file. They see errors that the `config('glamstack-okta.log_channels')` array does not exist.
     - **How:** Back up the configuration file, publish it again by following the README, and copy any customized keys and values to the new array schema. No `.env` changes are needed unless you customized the variable names.
 
+[6.2.1]: https://github.com/boldlygrow/okta-api-client/compare/6.2.0...6.2.1
 [6.2.0]: https://github.com/boldlygrow/okta-api-client/compare/6.1.0...6.2.0
 [6.1.0]: https://github.com/boldlygrow/okta-api-client/compare/6.0.0...6.1.0
 [6.0.0]: https://github.com/boldlygrow/okta-api-client/compare/5.1.0...6.0.0
