@@ -9,7 +9,10 @@ use BoldlyGrow\Okta\Exceptions\NotFoundException;
 use BoldlyGrow\Okta\Exceptions\ServerErrorException;
 use BoldlyGrow\Okta\Exceptions\UnauthorizedException;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -330,4 +333,28 @@ it('requests the token with the given scope when testing the connection', functi
     expect($connected)->toBeTrue();
     Http::assertSent(fn (Request $request) => $request->url() === 'https://example.okta.com/oauth2/v1/token'
         && $request['scope'] === 'okta.orgs.read');
+});
+
+it('records where a failed request was thrown, without the arguments of each call', function () {
+    $ignore_args = ini_get('zend.exception_ignore_args');
+    ini_set('zend.exception_ignore_args', '0');
+    $token = str_repeat('b', 42);
+    Log::spy();
+    Http::fake([
+        'example.okta.com/api/v1/users/00u1' => fn () => throw new RequestException(new Response(new GuzzleResponse(500))),
+    ]);
+
+    try {
+        ApiClient::get(uri: 'users/00u1', connection: ['url' => 'https://example.okta.com', 'token' => $token]);
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $ignore_args);
+    }
+
+    Log::shouldHaveReceived('log')
+        ->withArgs(fn (string $log_level, string $message, array $context) => $context['event_type'] === 'okta.api.get.error.http.exception'
+            && $context['errors']['trace'] !== []
+            && collect($context['errors']['trace'])->every(fn (array $frame) => ! array_key_exists('args', $frame))
+            && collect($context['errors']['trace'])->contains('function', 'get')
+            && ! str_contains((string) json_encode($context), $token))
+        ->once();
 });
